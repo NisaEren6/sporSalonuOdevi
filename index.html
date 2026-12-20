@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spor Salonu Takip Sistemi</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; }
+    header { background: #1e293b; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    header h1 { margin: 0; font-size: 20px; color: #38bdf8; }
+    main { max-width: 1000px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
+    .login-box { max-width: 380px; margin: 80px auto; }
+    h2 { margin-top: 0; font-size: 18px; color: #e2e8f0; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; background: #0f172a; color: #f8fafc; }
+    button { background: #38bdf8; color: #0f172a; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0ea5e9; }
+    .btn-danger { background: #ef4444; color: white; padding: 6px 10px; font-size: 12px; }
+    .btn-out { background: #334155; color: #f8fafc; padding: 8px 14px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #0284c7; color: white; }
+    .hidden { display: none; }
+    .search-bar { width: 100%; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div id="loginScreen" class="card login-box">
+    <h2>Üye Girişi</h2>
+    <p style="font-size:13px; color:#94a3b8;">Devam etmek için bir kullanıcı adı girin (ör. Nisa).</p>
+    <form id="loginForm" style="display:grid; gap:10px;">
+      <input type="text" id="usernameInput" placeholder="Kullanıcı adı" required />
+      <button type="submit">Giriş Yap</button>
+    </form>
+  </div>
+
+  <div id="appScreen" class="hidden">
+    <header>
+      <h1>Antrenman Takip</h1>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="welcomeUser" style="font-size:14px; color:#cbd5e1;"></span>
+        <button class="btn-out" id="logoutBtn">Çıkış</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <h2>Programlar (Tablo 1: programlar)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Program Adı</th>
+              <th>Hedef</th>
+            </tr>
+          </thead>
+          <tbody id="programTable"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Yeni Hareket Ekle</h2>
+        <form id="hareketForm" class="form-grid">
+          <select id="programSelect" required></select>
+          <input type="text" id="hareketAdi" placeholder="Hareket adı (ör. Hip Thrust)" required />
+          <input type="text" id="setTekrar" placeholder="Set x Tekrar (ör. 4x10)" required />
+          <input type="number" id="agirlik" placeholder="Ağırlık (kg)" min="0" required />
+          <button type="submit">Ekle</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Antrenman Hareketleri (Tablo 2: hareketler)</h2>
+        <input type="text" id="searchInput" class="search-bar" placeholder="Hareket veya program ara..." />
+        <table>
+          <thead>
+            <tr>
+              <th>Hareket</th>
+              <th>Program</th>
+              <th>Set x Tekrar</th>
+              <th>Ağırlık</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="hareketTable"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const programlar = [
+      { id: 1, ad: "Alt Vücut A", hedef: "Glute & Bacak" },
+      { id: 2, ad: "Üst Vücut", hedef: "Sırt, Omuz & Kol" },
+      { id: 3, ad: "Kardiyo", hedef: "Dayanıklılık" }
+    ];
+
+    let hareketler = [
+      { id: 1, program_id: 1, ad: "Hip Thrust", set_tekrar: "4x10", agirlik: 40 },
+      { id: 2, program_id: 1, ad: "Romanian Deadlift", set_tekrar: "3x12", agirlik: 20 },
+      { id: 3, program_id: 2, ad: "Dumbbell Shoulder Press", set_tekrar: "3x12", agirlik: 6 },
+      { id: 4, program_id: 3, ad: "Eğimli Yürüyüş (Incline 10)", set_tekrar: "30 dk", agirlik: 0 }
+    ];
+
+    const loginScreen = document.getElementById("loginScreen");
+    const appScreen = document.getElementById("appScreen");
+    const searchInput = document.getElementById("searchInput");
+
+    document.getElementById("loginForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const user = document.getElementById("usernameInput").value.trim();
+      if (!user) return;
+      document.getElementById("welcomeUser").textContent = "Hoş geldin, " + user;
+      loginScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+      render();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      appScreen.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+    });
+
+    function getProgramAd(id) {
+      const p = programlar.find(x => x.id === id);
+      return p ? p.ad : "-";
+    }
+
+    function render() {
+      document.getElementById("programTable").innerHTML = programlar.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.ad}</td>
+          <td>${p.hedef}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("programSelect").innerHTML = programlar.map(p =>
+        `<option value="${p.id}">${p.ad}</option>`
+      ).join("");
+
+      const q = searchInput.value.toLowerCase();
+      const filtered = hareketler.filter(h =>
+        h.ad.toLowerCase().includes(q) || getProgramAd(h.program_id).toLowerCase().includes(q)
+      );
+
+      document.getElementById("hareketTable").innerHTML = filtered.map(h => `
+        <tr>
+          <td>${h.ad}</td>
+          <td><span class="badge">${getProgramAd(h.program_id)}</span></td>
+          <td>${h.set_tekrar}</td>
+          <td>${h.agirlik} kg</td>
+          <td><button class="btn-danger" onclick="hareketSil(${h.id})">Sil</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.hareketSil = function(id) {
+      hareketler = hareketler.filter(h => h.id !== id);
+      render();
+    };
+
+    document.getElementById("hareketForm").addEventListener("submit", e => {
+      e.preventDefault();
+      hareketler.push({
+        id: Date.now(),
+        program_id: Number(document.getElementById("programSelect").value),
+        ad: document.getElementById("hareketAdi").value.trim(),
+        set_tekrar: document.getElementById("setTekrar").value.trim(),
+        agirlik: Number(document.getElementById("agirlik").value)
+      });
+      e.target.reset();
+      render();
+    });
+
+    searchInput.addEventListener("input", render);
+  </script>
+</body>
+</html>
